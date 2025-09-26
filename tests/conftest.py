@@ -1,24 +1,31 @@
+"""
+Конфигурация pytest для тестирования приложения.
+Содержит фикстуры для создания тестового приложения, базы данных и тестовых данных.
+"""
 import pytest
+import tempfile
+import os
 
 from app import create_app, db
 from app.models import Client, Parking
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="function")
 def app():
     """Фикстура создания приложения с тестовой конфигурацией"""
-    app = create_app(
-        {
-            "TESTING": True,
-            "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
-            "SQLALCHEMY_TRACK_MODIFICATIONS": False,
-        }
-    )
+    # Создать временный файл базы данных
+    db_fd, db_path = tempfile.mkstemp()
+
+    app = create_app({
+        "TESTING": True,
+        "SQLALCHEMY_DATABASE_URI": f"sqlite:///{db_path}",
+        "SQLALCHEMY_TRACK_MODIFICATIONS": False,
+    })
 
     with app.app_context():
         db.create_all()
 
-        # Создаем тестовые данные
+        # Create test data
         client1 = Client(
             name="John",
             surname="Doe",
@@ -32,7 +39,7 @@ def app():
             address="Main Street, 1",
             opened=True,
             count_places=10,
-            count_available_places=10,  # Должно совпадать с count_places
+            count_available_places=10,
         )
         parking2 = Parking(
             address="Second Street, 2",
@@ -42,11 +49,15 @@ def app():
         )
         db.session.add_all([parking1, parking2])
 
-        db.session.commit()  # Убрали создание client_parking
+        db.session.commit()
 
         yield app
 
+        db.session.remove()
         db.drop_all()
+
+    os.close(db_fd)
+    os.unlink(db_path)
 
 
 @pytest.fixture
@@ -57,15 +68,15 @@ def client(app):
 
 @pytest.fixture
 def db_session(app):
+    """Фикстура сессии базы данных"""
     with app.app_context():
         yield db.session
-        # Откатываем изменения после теста
         db.session.rollback()
 
 
 @pytest.fixture
 def new_client_data():
-    """Фикстура данных для нового клиента"""
+    """Фикстура тестовых данных для нового клиента"""
     return {
         "name": "New",
         "surname": "Client",
@@ -76,10 +87,10 @@ def new_client_data():
 
 @pytest.fixture
 def new_parking_data():
-    """Фикстура данных для новой парковки"""
+    """Фикстура тестовых данных для новой парковки"""
     return {"address": "New Parking Address", "count_places": 15, "opened": True}
 
 
 def pytest_configure(config):
-    """Конфигурация pytest для регистрации маркеров"""
+    """Конфигурация маркеров pytest"""
     config.addinivalue_line("markers", "parking: mark tests for parking functionality")

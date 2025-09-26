@@ -1,3 +1,7 @@
+"""
+Фабрики данных для создания тестовых объектов.
+Используется в тестах для генерации реалистичных тестовых данных.
+"""
 import factory
 from faker import Faker
 
@@ -7,6 +11,7 @@ fake = Faker()
 
 
 class ClientFactory(factory.alchemy.SQLAlchemyModelFactory):
+    """Фабрика для создания тестовых клиентов"""
     class Meta:
         model = Client
         sqlalchemy_session = None  # Будет установлено в тестах
@@ -21,6 +26,7 @@ class ClientFactory(factory.alchemy.SQLAlchemyModelFactory):
 
 
 class ParkingFactory(factory.alchemy.SQLAlchemyModelFactory):
+    """Фабрика для создания тестовых парковок"""
     class Meta:
         model = Parking
         sqlalchemy_session = None  # Будет установлено в тестах

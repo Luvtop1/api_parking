@@ -1,7 +1,12 @@
+"""
+Модели базы данных для системы управления парковкой.
+Определяет таблицы: Клиенты, Парковки и Связь клиент-парковка.
+"""
 from . import db
 
 
 class Client(db.Model):
+    """Модель клиента парковки"""
     __tablename__ = "client"
 
     id = db.Column(db.Integer, primary_key=True)
@@ -12,8 +17,15 @@ class Client(db.Model):
 
     parkings = db.relationship("ClientParking", backref="client", lazy=True)
 
+    # Add indexes for frequently queried fields
+    __table_args__ = (
+        db.Index('idx_client_name', 'name'),
+        db.Index('idx_client_car_number', 'car_number'),
+    )
+
 
 class Parking(db.Model):
+    """Модель парковки"""
     __tablename__ = "parking"
 
     id = db.Column(db.Integer, primary_key=True)
@@ -24,8 +36,15 @@ class Parking(db.Model):
 
     clients = db.relationship("ClientParking", backref="parking", lazy=True)
 
+    # Add indexes for frequently queried fields
+    __table_args__ = (
+        db.Index('idx_parking_opened', 'opened'),
+        db.Index('idx_parking_available', 'count_available_places'),
+    )
+
 
 class ClientParking(db.Model):
+    """Модель связи клиента и парковки (сессии парковки)"""
     __tablename__ = "client_parking"
 
     id = db.Column(db.Integer, primary_key=True)
@@ -36,4 +55,6 @@ class ClientParking(db.Model):
 
     __table_args__ = (
         db.UniqueConstraint("client_id", "parking_id", name="unique_client_parking"),
+        db.Index('idx_client_parking_time', 'time_in', 'time_out'),
+        db.Index('idx_active_parking', 'client_id', 'parking_id', 'time_out'),
     )
